@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import filedialog
+
 from parser.tcx_parser import TcxParser
+from analysis.workout_summary import create_summary
 
 
 class MainWindow:
@@ -10,16 +12,17 @@ class MainWindow:
         self.root = tk.Tk()
 
         self.root.title("Garmin Training Analyzer")
-
         self.root.geometry("900x600")
 
         self.label = tk.Label(
             self.root,
             text="Vyber TCX nebo FIT soubor",
-            font=("Arial", 14)
+            font=("Courier New", 12),
+            justify="left",
+            anchor="w"
         )
 
-        self.label.pack(pady=20)
+        self.label.pack(padx=20, pady=20, anchor="w")
 
         self.button = tk.Button(
             self.root,
@@ -29,7 +32,7 @@ class MainWindow:
             height=2
         )
 
-        self.button.pack()
+        self.button.pack(pady=10)
 
     def open_file(self):
 
@@ -43,12 +46,21 @@ class MainWindow:
             return
 
         parser = TcxParser()
-
         points = parser.parse(filename)
 
-        self.label.config(
-            text=f"Načteno {len(points)} bodů"
+        summary = create_summary(points)
+
+        text = (
+            f"Soubor:\n{filename}\n\n"
+            f"Začátek: {summary.start_time}\n"
+            f"Doba: {summary.duration}\n"
+            f"Vzdálenost: {summary.distance_km:.2f} km\n"
+            f"Body: {summary.point_count}\n"
+            f"Průměrná TF: {summary.avg_hr} bpm\n"
+            f"Maximální TF: {summary.max_hr} bpm"
         )
+
+        self.label.config(text=text)
 
     def run(self):
         self.root.mainloop()
