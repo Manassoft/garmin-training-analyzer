@@ -2,14 +2,17 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from model.trackpoint import TrackPoint
-from analysis.workout_summary import WorkoutSummary
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from analysis.workout_summary import WorkoutSummary
 
 
 @dataclass
 class Workout:
     points: List[TrackPoint]
 
-    summary: Optional[WorkoutSummary] = None
+    summary: Optional["WorkoutSummary"] = None
 
     splits: list = field(default_factory=list)
 

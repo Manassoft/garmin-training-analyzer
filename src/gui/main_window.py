@@ -48,7 +48,7 @@ class MainWindow:
         parser = TcxParser()
         workout = parser.parse(filename)
 
-        workout = create_summary(points)
+        summary = create_summary(workout)
 
         text = (
             f"Soubor:\n{filename}\n\n"
