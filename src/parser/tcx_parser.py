@@ -1,18 +1,13 @@
-from dataclasses import dataclass
+
 from datetime import datetime
 from typing import List, Optional
+from model.trackpoint import TrackPoint
 import xml.etree.ElementTree as ET
 
+from model.workout import Workout
 
-@dataclass
-class TrackPoint:
-    time: datetime
-    latitude: Optional[float]
-    longitude: Optional[float]
-    altitude: Optional[float]
-    distance: float
-    heart_rate: Optional[int]
-    cadence: Optional[int]
+
+
 
 
 class TcxParser:
@@ -20,7 +15,8 @@ class TcxParser:
         "tcx": "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
     }
 
-    def parse(self, filename: str) -> List[TrackPoint]:
+    def parse(self, filename: str) -> Workout:
+
         tree = ET.parse(filename)
         root = tree.getroot()
 
@@ -50,7 +46,6 @@ class TcxParser:
                 lon = self._float(pos, "tcx:LongitudeDegrees")
 
             hr = None
-
             hr_node = tp.find(
                 "tcx:HeartRateBpm/tcx:Value",
                 self.NS
@@ -60,7 +55,6 @@ class TcxParser:
                 hr = int(hr_node.text)
 
             cadence = None
-
             cad_node = tp.find("tcx:Cadence", self.NS)
 
             if cad_node is not None:
@@ -78,7 +72,7 @@ class TcxParser:
                 )
             )
 
-        return points
+        return Workout(points=points)
 
     def _float(self, node, path):
 
