@@ -14,6 +14,7 @@ from utils.formatters import (
     format_hr,
     format_float,
 )
+from gui.heart_rate_plot import HeartRatePlot
 
 
 class MainWindow:
@@ -114,6 +115,35 @@ class MainWindow:
             expand=True
         )
 
+        # ------------graf-------------------
+
+        self.graph_frame = tk.LabelFrame(
+            right,
+            text="Graf"
+        )
+
+        self.graph_frame.pack(
+            fill="both",
+            expand=True,
+            pady=(0, 10)
+        )
+
+        self.heart_rate_plot = HeartRatePlot(
+            self.graph_frame
+        )
+
+        # ------------tabulka-----------------
+
+        table_frame = tk.LabelFrame(
+            right,
+            text="Kilometrové splity"
+        )
+
+        table_frame.pack(
+            fill="both",
+            expand=True
+        )
+
         columns = (
             "km",
             "time",
@@ -125,7 +155,7 @@ class MainWindow:
         )
 
         self.split_table = ttk.Treeview(
-            right,
+            table_frame,
             columns=columns,
             show="headings"
         )
@@ -147,7 +177,7 @@ class MainWindow:
         self.split_table.column("down", width=70, anchor="e")
 
         scrollbar = ttk.Scrollbar(
-            right,
+            table_frame,
             orient="vertical",
             command=self.split_table.yview
         )
@@ -208,6 +238,8 @@ class MainWindow:
             self.show_summary()
 
             self.show_splits()
+
+            self.heart_rate_plot.draw(self.workout)
 
         except Exception as exc:
 
