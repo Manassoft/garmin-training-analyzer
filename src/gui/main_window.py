@@ -6,6 +6,14 @@ from tkinter import messagebox
 from parser.tcx_parser import TcxParser
 from analysis.workout_summary import create_summary
 from analysis.splits import calculate_splits
+from pathlib import Path
+from utils.formatters import (
+    format_duration,
+    format_pace,
+    format_speed,
+    format_hr,
+    format_float,
+)
 
 
 class MainWindow:
@@ -124,19 +132,19 @@ class MainWindow:
 
         self.split_table.heading("km", text="km")
         self.split_table.heading("time", text="čas")
-        self.split_table.heading("pace", text="tempo")
+        self.split_table.heading("pace", text="Tempo")
         self.split_table.heading("hr", text="TF")
-        self.split_table.heading("cad", text="kadence")
-        self.split_table.heading("up", text="↑")
-        self.split_table.heading("down", text="↓")
+        self.split_table.heading("cad", text="Kad.")
+        self.split_table.heading("up", text="↑ m")
+        self.split_table.heading("down", text="↓ m")
 
-        self.split_table.column("km", width=60, anchor="center")
-        self.split_table.column("time", width=100, anchor="center")
-        self.split_table.column("pace", width=90, anchor="center")
-        self.split_table.column("hr", width=70, anchor="center")
-        self.split_table.column("cad", width=80, anchor="center")
-        self.split_table.column("up", width=70, anchor="center")
-        self.split_table.column("down", width=70, anchor="center")
+        self.split_table.column("km", width=55, anchor="center")
+        self.split_table.column("time", width=90, anchor="center")
+        self.split_table.column("pace", width=80, anchor="center")
+        self.split_table.column("hr", width=70, anchor="e")
+        self.split_table.column("cad", width=80, anchor="e")
+        self.split_table.column("up", width=70, anchor="e")
+        self.split_table.column("down", width=70, anchor="e")
 
         scrollbar = ttk.Scrollbar(
             right,
@@ -152,6 +160,16 @@ class MainWindow:
             side="left",
             fill="both",
             expand=True
+        )
+
+        self.split_table["displaycolumns"] = (
+            "km",
+            "time",
+            "pace",
+            "hr",
+            "cad",
+            "up",
+            "down",
         )
 
         scrollbar.pack(
@@ -182,8 +200,9 @@ class MainWindow:
 
             calculate_splits(self.workout)
 
+
             self.filename_label.config(
-                text=filename
+                text=Path(filename).name
             )
 
             self.show_summary()
@@ -196,8 +215,9 @@ class MainWindow:
                 "Chyba",
                 str(exc)
             )
-
     # ---------------------------------------------------------
+    
+
     def show_summary(self):
 
         summary = self.workout.summary
@@ -205,44 +225,23 @@ class MainWindow:
         self.summary_text.config(state="normal")
         self.summary_text.delete("1.0", tk.END)
 
-        pace = "--:--"
+        pace = format_pace(summary.average_pace)
 
-        if summary.average_pace is not None:
-            total = int(round(summary.average_pace))
-            minutes = total // 60
-            seconds = total % 60
-            pace = f"{minutes}:{seconds:02d} min/km"
+        avg_speed = format_speed(summary.average_speed)
 
-            avg_speed = (
-                f"{summary.average_speed:.2f}"
-                if summary.average_speed is not None
-                else "-"
-            )
+        avg_hr = format_hr(summary.average_hr)
+        max_hr = format_hr(summary.max_hr)
 
-            avg_hr = summary.average_hr if summary.average_hr is not None else "-"
-            max_hr = summary.max_hr if summary.max_hr is not None else "-"
+        avg_cad = format_float(summary.average_cadence)
 
-            avg_cad = (
-                f"{summary.average_cadence:.1f}"
-                if summary.average_cadence is not None
-                else "-"
-            )
+        min_alt = format_float(summary.min_altitude)
+        max_alt = format_float(summary.max_altitude)
 
-            min_alt = (
-                f"{summary.min_altitude:.1f}"
-                if summary.min_altitude is not None
-                else "-"
-            )
-
-            max_alt = (
-                f"{summary.max_altitude:.1f}"
-                if summary.max_altitude is not None
-                else "-"
-            )
+        
 
         text = (
             f"Vzdálenost : {summary.distance_km:.2f} km\n"
-            f"Doba       : {summary.duration_hours:.2f} h\n"
+            f"Doba       : {format_duration(summary.duration)}\n"
             f"Tempo      : {pace}\n"
             f"Rychlost   : {avg_speed} km/h\n\n"
             f"TF průměr  : {avg_hr}\n"
@@ -277,7 +276,7 @@ class MainWindow:
                   duration,
                   split.pace_min_per_km,
                   split.avg_hr if split.avg_hr is not None else "",
-                  split.avg_cadence if split.avg_cadence is not None else "",
+                  f"{split.avg_cadence:.1f}" if split.avg_cadence is not None else "",
                  round(split.ascent),
                  round(split.descent),
                 ),
