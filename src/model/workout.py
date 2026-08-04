@@ -1,21 +1,100 @@
 from dataclasses import dataclass, field
-from typing import List, Optional
+from datetime import datetime, timedelta
+from typing import List, Optional, TYPE_CHECKING
 
 from model.trackpoint import TrackPoint
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from analysis.workout_summary import WorkoutSummary
+    from model.summary import Summary
+    from model.split import Split
 
 
-@dataclass
+@dataclass(slots=True)
 class Workout:
-    points: List[TrackPoint]
+    """
+    Kompletní načtený trénink.
 
-    summary: Optional["WorkoutSummary"] = None
+    Obsahuje všechny TrackPointy a výsledky analýz.
+    """
 
-    splits: list = field(default_factory=list)
+    # všechny body aktivity
+    points: List[TrackPoint] = field(default_factory=list)
 
+    # výsledky analýz
+    summary: Optional["Summary"] = None
+    splits: List["Split"] = field(default_factory=list)
+
+    # budoucí rozšíření
     intervals: list = field(default_factory=list)
 
+    # aeróbní drift (%)
     drift: Optional[float] = None
+
+    @property
+    def start_time(self) -> Optional[datetime]:
+        """Čas začátku aktivity."""
+        if not self.points:
+            return None
+        return self.points[0].time
+
+    @property
+    def end_time(self) -> Optional[datetime]:
+        """Čas konce aktivity."""
+        if not self.points:
+            return None
+        return self.points[-1].time
+
+    @property
+    def duration(self) -> timedelta:
+        """Celková doba aktivity."""
+        if len(self.points) < 2:
+            return timedelta(0)
+
+        return self.points[-1].time - self.points[0].time
+
+    @property
+    def distance(self) -> float:
+        """Celková vzdálenost v metrech."""
+        if not self.points:
+            return 0.0
+
+        return self.points[-1].distance
+
+    @property
+    def distance_km(self) -> float:
+        """Celková vzdálenost v kilometrech."""
+        return self.distance / 1000.0
+
+    @property
+    def has_gps(self) -> bool:
+        """Vrací True pokud alespoň jeden bod obsahuje GPS."""
+        return any(p.has_position for p in self.points)
+
+    @property
+    def has_hr(self) -> bool:
+        """Vrací True pokud aktivita obsahuje tep."""
+        return any(p.has_hr for p in self.points)
+
+    def clear_analysis(self) -> None:
+        """
+        Vymaže výsledky všech analýz.
+        Používá se před novým výpočtem.
+        """
+        self.summary = None
+        self.splits.clear()
+        self.intervals.clear()
+        self.drift = None
+
+    def __len__(self) -> int:
+        return len(self.points)
+
+    def __iter__(self):
+        return iter(self.points)
+
+    def __repr__(self) -> str:
+        return (
+            f"Workout("
+            f"points={len(self.points)}, "
+            f"distance={self.distance_km:.2f} km, "
+            f"duration={self.duration})"
+        )

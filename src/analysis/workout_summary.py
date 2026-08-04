@@ -1,31 +1,53 @@
-from dataclasses import dataclass
-from datetime import timedelta
-
+from model.summary import Summary
 from model.workout import Workout
 
 
-@dataclass
-class WorkoutSummary:
-    start_time: str
-    duration: timedelta
-    distance_km: float
-    point_count: int
-    avg_hr: int
-    max_hr: int
-
-
-def create_summary(workout: Workout) -> WorkoutSummary:
+def create_summary(workout: Workout) -> Summary:
+    """
+    Vypočítá souhrnné statistiky tréninku.
+    """
 
     points = workout.points
 
     if not points:
-        raise ValueError("Soubor neobsahuje žádné trackpointy.")
+        raise ValueError("Workout neobsahuje žádné trackpointy.")
 
-    start = points[0].time
-    end = points[-1].time
+    summary = Summary()
 
-    duration = end - start
-    distance = points[-1].distance / 1000.0
+    # ---------------------------------------------------------
+    # čas
+    # ---------------------------------------------------------
+
+    summary.duration = (
+        points[-1].time - points[0].time
+    ).total_seconds()
+
+    # ---------------------------------------------------------
+    # vzdálenost
+    # ---------------------------------------------------------
+
+    summary.distance = points[-1].distance
+
+    # ---------------------------------------------------------
+    # tempo
+    # ---------------------------------------------------------
+
+    if summary.distance > 0:
+
+        distance_km = summary.distance / 1000.0
+
+        summary.average_pace = (
+            summary.duration / distance_km
+        )
+
+        summary.average_speed = (
+            distance_km /
+            (summary.duration / 3600.0)
+        )
+
+    # ---------------------------------------------------------
+    # tep
+    # ---------------------------------------------------------
 
     heart_rates = [
         p.heart_rate
@@ -33,17 +55,61 @@ def create_summary(workout: Workout) -> WorkoutSummary:
         if p.heart_rate is not None
     ]
 
-    avg_hr = round(sum(heart_rates) / len(heart_rates)) if heart_rates else 0
-    max_hr = max(heart_rates) if heart_rates else 0
+    if heart_rates:
+        summary.average_hr = round(
+            sum(heart_rates) / len(heart_rates)
+        )
+        summary.max_hr = max(heart_rates)
 
-    summary = WorkoutSummary(
-        start_time=start.strftime("%Y-%m-%d %H:%M:%S"),
-        duration=duration,
-        distance_km=distance,
-        point_count=len(points),
-        avg_hr=avg_hr,
-        max_hr=max_hr,
-    )
+    # ---------------------------------------------------------
+    # kadence
+    # ---------------------------------------------------------
+
+    cadences = [
+        p.cadence
+        for p in points
+        if p.cadence is not None
+    ]
+
+    if cadences:
+        summary.average_cadence = (
+            sum(cadences) / len(cadences)
+        )
+        summary.max_cadence = max(cadences)
+
+    # ---------------------------------------------------------
+    # nadmořská výška
+    # ---------------------------------------------------------
+
+    altitudes = [
+        p.altitude
+        for p in points
+        if p.altitude is not None
+    ]
+
+    if altitudes:
+
+        summary.min_altitude = min(altitudes)
+        summary.max_altitude = max(altitudes)
+
+        ascent = 0.0
+        descent = 0.0
+
+        previous = altitudes[0]
+
+        for altitude in altitudes[1:]:
+
+            diff = altitude - previous
+
+            if diff > 0:
+                ascent += diff
+            else:
+                descent += abs(diff)
+
+            previous = altitude
+
+        summary.ascent = round(ascent, 1)
+        summary.descent = round(descent, 1)
 
     workout.summary = summary
 

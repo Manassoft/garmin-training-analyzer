@@ -1,16 +1,16 @@
-
 from datetime import datetime
 from typing import List, Optional
-from model.trackpoint import TrackPoint
 import xml.etree.ElementTree as ET
 
+from model.trackpoint import TrackPoint
 from model.workout import Workout
 
 
-
-
-
 class TcxParser:
+    """
+    Parser Garmin TCX souborů.
+    """
+
     NS = {
         "tcx": "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
     }
@@ -20,65 +20,86 @@ class TcxParser:
         tree = ET.parse(filename)
         root = tree.getroot()
 
-        points: List[TrackPoint] = []
+        workout = Workout()
 
         for tp in root.findall(".//tcx:Trackpoint", self.NS):
 
-            time_node = tp.find("tcx:Time", self.NS)
+            point = self._parse_trackpoint(tp)
 
-            if time_node is None:
-                continue
+            if point is not None:
+                workout.points.append(point)
 
-            time = datetime.fromisoformat(
-                time_node.text.replace("Z", "+00:00")
-            )
+        return workout
 
-            altitude = self._float(tp, "tcx:AltitudeMeters")
-            distance = self._float(tp, "tcx:DistanceMeters") or 0.0
+    # ---------------------------------------------------------
 
-            lat = None
-            lon = None
+    def _parse_trackpoint(self, tp) -> Optional[TrackPoint]:
 
-            pos = tp.find("tcx:Position", self.NS)
+        time_node = tp.find("tcx:Time", self.NS)
 
-            if pos is not None:
-                lat = self._float(pos, "tcx:LatitudeDegrees")
-                lon = self._float(pos, "tcx:LongitudeDegrees")
+        if time_node is None:
+            return None
 
-            hr = None
-            hr_node = tp.find(
-                "tcx:HeartRateBpm/tcx:Value",
-                self.NS
-            )
+        time = datetime.fromisoformat(
+            time_node.text.replace("Z", "+00:00")
+        )
 
-            if hr_node is not None:
-                hr = int(hr_node.text)
+        latitude = None
+        longitude = None
 
-            cadence = None
-            cad_node = tp.find("tcx:Cadence", self.NS)
+        position = tp.find("tcx:Position", self.NS)
 
-            if cad_node is not None:
-                cadence = int(cad_node.text)
+        if position is not None:
+            latitude = self._float(position, "tcx:LatitudeDegrees")
+            longitude = self._float(position, "tcx:LongitudeDegrees")
 
-            points.append(
-                TrackPoint(
-                    time=time,
-                    latitude=lat,
-                    longitude=lon,
-                    altitude=altitude,
-                    distance=distance,
-                    heart_rate=hr,
-                    cadence=cadence,
-                )
-            )
+        altitude = self._float(tp, "tcx:AltitudeMeters")
 
-        return Workout(points=points)
+        distance = self._float(tp, "tcx:DistanceMeters")
+        if distance is None:
+            distance = 0.0
 
-    def _float(self, node, path):
+        heart_rate = self._int(
+            tp,
+            "tcx:HeartRateBpm/tcx:Value"
+        )
+
+        cadence = self._int(tp, "tcx:Cadence")
+
+        return TrackPoint(
+            time=time,
+            latitude=latitude,
+            longitude=longitude,
+            altitude=altitude,
+            distance=distance,
+            heart_rate=heart_rate,
+            cadence=cadence,
+        )
+
+    # ---------------------------------------------------------
+
+    def _float(self, node, path) -> Optional[float]:
 
         child = node.find(path, self.NS)
 
         if child is None:
             return None
 
-        return float(child.text)
+        try:
+            return float(child.text)
+        except (TypeError, ValueError):
+            return None
+
+    # ---------------------------------------------------------
+
+    def _int(self, node, path) -> Optional[int]:
+
+        child = node.find(path, self.NS)
+
+        if child is None:
+            return None
+
+        try:
+            return int(child.text)
+        except (TypeError, ValueError):
+            return None
