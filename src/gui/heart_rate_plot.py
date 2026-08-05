@@ -1,5 +1,6 @@
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
+from analysis.nearest_point import find_nearest_point
 
 
 class HeartRatePlot:
@@ -171,6 +172,9 @@ class HeartRatePlot:
         )
 
 
+    
+
+
 
     def on_mouse_move(self, event):
 
@@ -182,11 +186,19 @@ class HeartRatePlot:
         if event.xdata is None:
             return
 
-        self.info.set_text(
-            f"Km: {event.xdata:.2f}"
+        point = find_nearest_point(
+            self.workout,
+            event.xdata
         )
 
-        print(self.info.get_text())
+        text = (
+            f"Km: {point.distance/1000:.2f}\n"
+            f"TF: {point.heart_rate} bpm"
+        )
+
+        self.info.set_text(text)
+
+        # print(self.info.get_text())
 
         self.figure.canvas.draw_idle()
         
