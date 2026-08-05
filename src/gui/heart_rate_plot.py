@@ -66,42 +66,11 @@ class HeartRatePlot:
 
         self._draw_maximum()
 
-        self.axes.set_title(
-            "Tepová frekvence",
-            fontsize=12,
-            fontweight="bold"
-        )
-
-        self.axes.set_xlabel("Vzdálenost [km]")
-        self.axes.set_ylabel("TF [bpm]")
-
-        self.axes.grid(
-            True,
-            linestyle="--",
-            linewidth=0.5,
-            alpha=0.6
-        )
-
-        self.axes.margins(x=0.01)
-
-        self.axes.legend(loc="upper right")
+        self._configure_axes()
 
         self.figure.tight_layout()
 
-        self.info = self.axes.text(
-            0.98,
-            0.98,
-            "",
-            transform=self.axes.transAxes,
-            ha="right",
-            va="top",
-            fontsize=9,
-            bbox=dict(
-                facecolor="white",
-                edgecolor="gray",
-                alpha=0.85
-            )
-        )
+        self._create_overlay()
 
         self.canvas.draw()
 
@@ -159,7 +128,49 @@ class HeartRatePlot:
                 arrowstyle="->",
                 lw=0.8
             )
-        )   
+        )
+
+    def _configure_axes(self):
+
+        self.axes.set_title(
+            "Tepová frekvence",
+            fontsize=12,
+            fontweight="bold"
+        )
+
+        self.axes.set_xlabel("Vzdálenost [km]")
+        self.axes.set_ylabel("TF [bpm]")
+
+        self.axes.grid(
+            True,
+            linestyle="--",
+            linewidth=0.5,
+            alpha=0.6
+        )
+
+        self.axes.margins(x=0.01)
+
+        self.axes.legend(loc="upper right")
+
+
+    def _create_overlay(self):
+
+        self.info = self.axes.text(
+            0.98,
+            0.98,
+            "",
+            transform=self.axes.transAxes,
+            ha="right",
+            va="top",
+            fontsize=9,
+            bbox=dict(
+                facecolor="white",
+                edgecolor="gray",
+                alpha=0.85
+            )
+        )
+
+
 
     def on_mouse_move(self, event):
 
