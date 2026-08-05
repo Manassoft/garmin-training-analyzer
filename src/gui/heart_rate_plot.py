@@ -5,7 +5,7 @@ from analysis.nearest_point import find_nearest_point
 
 class HeartRatePlot:
 
-    def __init__(self, parent):
+    def __init__(self, parent, on_point_changed=None):
 
         self.figure = Figure(figsize=(6, 4), dpi=100)
 
@@ -31,6 +31,8 @@ class HeartRatePlot:
         self.workout = None
         self.x = []
         self.y = []
+
+        self.on_point_changed = on_point_changed
 
     def draw(self, workout):
 
@@ -201,6 +203,9 @@ class HeartRatePlot:
             self.workout,
             event.xdata
         )
+
+        if self.on_point_changed is not None:
+            self.on_point_changed(point)
 
         text = (
             f"Km:       {point.distance/1000:.2f}\n"

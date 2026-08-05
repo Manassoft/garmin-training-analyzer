@@ -30,6 +30,8 @@ class MainWindow:
 
         self._create_widgets()
 
+        self.last_selected_split = None
+
     # ---------------------------------------------------------
 
     def _create_widgets(self):
@@ -129,7 +131,8 @@ class MainWindow:
         )
 
         self.heart_rate_plot = HeartRatePlot(
-            self.graph_frame
+            self.graph_frame,
+            on_point_changed=self.on_point_changed
         )
 
         # ------------tabulka-----------------
@@ -316,5 +319,26 @@ class MainWindow:
 
     # ---------------------------------------------------------
 
+    def on_point_changed(self, point):
+
+        km = int(point.distance / 1000)
+
+        if km == self.last_selected_split:
+            return
+
+        self.last_selected_split = km
+
+        items = self.split_table.get_children()
+
+        if km < len(items):
+
+            self.split_table.selection_set(items[km])
+
+            self.split_table.focus(items[km])
+
+            self.split_table.see(items[km])
+    
+    
+    
     def run(self):
         self.root.mainloop()
