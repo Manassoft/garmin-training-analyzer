@@ -15,85 +15,56 @@ class HeartRatePlot:
             master=parent
         )
 
+        
+
         self.canvas.get_tk_widget().pack(
             fill="both",
             expand=True
         )
 
+        self.canvas.mpl_connect(
+            "motion_notify_event",
+            self.on_mouse_move
+        )
+
+        self.workout = None
+        self.x = []
+        self.y = []
+
     def draw(self, workout):
+
+        self.workout = workout
 
         self.axes.clear()
 
-        x = [
+        self.x = [
             p.distance / 1000
             for p in workout.points
-        ]
+            if p.heart_rate is not None
+        ]       
 
-        y = [
+        self.y = [
             p.heart_rate
             for p in workout.points
             if p.heart_rate is not None
         ]
 
-        if y:
-            ymin = max(0, min(y) - 5)
-            ymax = max(y) + 5
+        if self.y:
+            ymin = max(0, min(self.y) - 5)
+            ymax = max(self.y) + 5
             self.axes.set_ylim(ymin, ymax)        
 
-        x = [
+        self.x = [
             p.distance / 1000
             for p in workout.points
             if p.heart_rate is not None
         ]
 
-        self.axes.plot(
-            x,
-            y,
-            linewidth=1.8,
-            label="TF"
-        )
+        self._draw_curve()
 
-        avg_hr = sum(y) / len(y)
+        self._draw_average()
 
-        self.axes.axhline(
-            avg_hr,
-            linestyle="--",
-            linewidth=1,
-            alpha=0.8,
-            label=f"Průměr: {avg_hr:.0f} bpm"
-        )
-
-        max_hr = max(y)
-        idx = y.index(max_hr)
-
-        self.axes.scatter(
-            [x[idx]],
-            [max_hr],
-            color="red",
-            s=60,
-            edgecolors="black",
-            linewidths=0.8,
-            zorder=10,
-            label="Maximum"
-        )
-
-        self.axes.annotate(
-            f"{max_hr} bpm",
-            (x[idx], max_hr),
-            xytext=(10, 10),
-            textcoords="offset points",
-            fontsize=9,
-            bbox=dict(
-                boxstyle="round,pad=0.3",
-                fc="white",
-                ec="gray",
-                alpha=0.9
-            ),
-            arrowprops=dict(
-            arrowstyle="->",
-            lw=0.8
-        )
-)
+        self._draw_maximum()
 
         self.axes.set_title(
             "Tepová frekvence",
@@ -117,6 +88,94 @@ class HeartRatePlot:
 
         self.figure.tight_layout()
 
+        self.info = self.axes.text(
+            0.98,
+            0.98,
+            "",
+            transform=self.axes.transAxes,
+            ha="right",
+            va="top",
+            fontsize=9,
+            bbox=dict(
+                facecolor="white",
+                edgecolor="gray",
+                alpha=0.85
+            )
+        )
+
         self.canvas.draw()
 
+    def _draw_curve(self):
+
+        self.axes.plot(
+            self.x,
+            self.y,
+            linewidth=1.8,
+            label="TF"
+        )
+
+    def _draw_average(self):
+
+        avg_hr = sum(self.y) / len(self.y)
+
+        self.axes.axhline(
+            avg_hr,
+            linestyle="--",
+            linewidth=1,
+            alpha=0.8,
+            label=f"Průměr: {avg_hr:.0f} bpm"
+        )
+
+
+    def _draw_maximum(self):
+
+        max_hr = max(self.y)
+        idx = self.y.index(max_hr)
+
+        self.axes.scatter(
+            [self.x[idx]],
+            [max_hr],
+            color="red",
+            s=60,
+            edgecolors="black",
+            linewidths=0.8,
+            zorder=10,
+            label="Maximum"
+        )
+
+        self.axes.annotate(
+            f"{max_hr} bpm",
+            (self.x[idx], max_hr),
+            xytext=(10, 10),
+            textcoords="offset points",
+            fontsize=9,
+            bbox=dict(
+                boxstyle="round,pad=0.3",
+                fc="white",
+                ec="gray",
+                alpha=0.9
+            ),
+            arrowprops=dict(
+                arrowstyle="->",
+                lw=0.8
+            )
+        )   
+
+    def on_mouse_move(self, event):
+
+        print(event.xdata, event.ydata)
+
+        if event.inaxes != self.axes:
+            return
+
+        if event.xdata is None:
+            return
+
+        self.info.set_text(
+            f"Km: {event.xdata:.2f}"
+        )
+
+        print(self.info.get_text())
+
+        self.figure.canvas.draw_idle()
         
