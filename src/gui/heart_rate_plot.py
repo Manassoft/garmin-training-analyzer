@@ -73,7 +73,18 @@ class HeartRatePlot:
 
         self._create_overlay()
 
+        self.cursor_line = self.axes.axvline(
+            x=0,
+            linewidth=1,
+            linestyle="--",
+            alpha=0.6
+        )
+
         self.canvas.draw()
+
+
+
+
 
     def _draw_curve(self):
 
@@ -157,17 +168,17 @@ class HeartRatePlot:
     def _create_overlay(self):
 
         self.info = self.axes.text(
-            0.98,
+            0.02,
             0.98,
             "",
             transform=self.axes.transAxes,
-            ha="right",
+            ha="left",
             va="top",
             fontsize=9,
             bbox=dict(
                 facecolor="white",
                 edgecolor="gray",
-                alpha=0.85
+                alpha=0.75
             )
         )
 
@@ -178,7 +189,7 @@ class HeartRatePlot:
 
     def on_mouse_move(self, event):
 
-        print(event.xdata, event.ydata)
+        #print(event.xdata, event.ydata)
 
         if event.inaxes != self.axes:
             return
@@ -192,9 +203,14 @@ class HeartRatePlot:
         )
 
         text = (
-            f"Km: {point.distance/1000:.2f}\n"
-            f"TF: {point.heart_rate} bpm"
+            f"Km:       {point.distance/1000:.2f}\n"
+            f"TF:       {point.heart_rate} bpm\n"
+            f"Výška:    {point.altitude:.0f} m\n"
+            f"Kadence:  {point.cadence} rpm\n"
+            f"Čas:      {point.time.strftime('%H:%M:%S')}"
         )
+
+        self.cursor_line.set_xdata([point.distance / 1000])
 
         self.info.set_text(text)
 
