@@ -15,6 +15,9 @@ from utils.formatters import (
     format_float,
 )
 from gui.heart_rate_plot import HeartRatePlot
+from analysis.pace import calculate_pace
+from analysis.smoothing import moving_average
+
 
 
 class MainWindow:
@@ -163,6 +166,12 @@ class MainWindow:
             show="headings"
         )
 
+        self.split_table.bind(
+            "<<TreeviewSelect>>",
+            self.on_split_selected
+        )
+
+
         self.split_table.heading("km", text="km")
         self.split_table.heading("time", text="čas")
         self.split_table.heading("pace", text="Tempo")
@@ -228,6 +237,22 @@ class MainWindow:
             parser = TcxParser()
 
             self.workout = parser.parse(filename)
+
+            pace = calculate_pace(self.workout)
+
+            smooth = moving_average(pace)
+                
+            print("Původní:")
+            for p in pace[:5]:
+                print(p)
+
+            print()
+
+            print("Vyhlazené:")
+            for p in smooth[:5]:
+                print(p)
+            
+            
 
             create_summary(self.workout)
 
@@ -339,6 +364,21 @@ class MainWindow:
             self.split_table.see(items[km])
     
     
+    def on_split_selected(self, event):
+
+        selection = self.split_table.selection()
+
+        if not selection:
+            return
+
+        item = selection[0]
+
+        values = self.split_table.item(item)["values"]
+
+        km = float(values[0])
+
+        self.heart_rate_plot.select_kilometer(km)
+
     
     def run(self):
         self.root.mainloop()

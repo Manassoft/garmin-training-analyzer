@@ -34,6 +34,10 @@ class HeartRatePlot:
 
         self.on_point_changed = on_point_changed
 
+        self.selected_km = None
+
+
+
     def draw(self, workout):
 
         self.workout = workout
@@ -68,6 +72,16 @@ class HeartRatePlot:
         self._draw_average()
 
         self._draw_maximum()
+
+        self.current_point, = self.axes.plot(
+            [],
+            [],
+            marker="o",
+            markersize=8,
+            color="orange",
+            markeredgecolor="black",
+            linestyle=""
+        )
 
         self._configure_axes()
 
@@ -184,14 +198,52 @@ class HeartRatePlot:
             )
         )
 
+    def select_kilometer(self, km):
+
+        self.selected_km = km
+
+        point = find_nearest_point(
+            self.workout,
+            km
+        )
+
+        self._set_current_point(point)
+
+
+    
 
     
 
 
+    def _set_current_point(self, point):
+
+        # svislá čára
+        self.cursor_line.set_xdata(
+            [point.distance / 1000]
+        )
+
+        # oranžový bod
+        self.current_point.set_data(
+            [point.distance / 1000],
+            [point.heart_rate]
+        )
+
+        # informační panel
+        text = (
+            f"Km:       {point.distance/1000:.2f}\n"
+            f"TF:       {point.heart_rate} bpm\n"
+            f"Výška:    {point.altitude:.0f} m\n"
+            f"Kadence:  {point.cadence} rpm\n"
+            f"Čas:      {point.time.strftime('%H:%M:%S')}"
+        )
+
+        self.info.set_text(text)
+
+        self.canvas.draw_idle()
+    
+
 
     def on_mouse_move(self, event):
-
-        #print(event.xdata, event.ydata)
 
         if event.inaxes != self.axes:
             return
@@ -204,22 +256,8 @@ class HeartRatePlot:
             event.xdata
         )
 
+        self._set_current_point(point)
+        
         if self.on_point_changed is not None:
             self.on_point_changed(point)
-
-        text = (
-            f"Km:       {point.distance/1000:.2f}\n"
-            f"TF:       {point.heart_rate} bpm\n"
-            f"Výška:    {point.altitude:.0f} m\n"
-            f"Kadence:  {point.cadence} rpm\n"
-            f"Čas:      {point.time.strftime('%H:%M:%S')}"
-        )
-
-        self.cursor_line.set_xdata([point.distance / 1000])
-
-        self.info.set_text(text)
-
-        # print(self.info.get_text())
-
-        self.figure.canvas.draw_idle()
         
