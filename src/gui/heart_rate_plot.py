@@ -1,27 +1,14 @@
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 from analysis.nearest_point import find_nearest_point
+from gui.base_plot import BasePlot
 
-
-class HeartRatePlot:
+class HeartRatePlot(BasePlot):
 
     def __init__(self, parent, on_point_changed=None):
 
-        self.figure = Figure(figsize=(6, 4), dpi=100)
+        super().__init__(parent)
 
-        self.axes = self.figure.add_subplot(111)
-
-        self.canvas = FigureCanvasTkAgg(
-            self.figure,
-            master=parent
-        )
-
-        
-
-        self.canvas.get_tk_widget().pack(
-            fill="both",
-            expand=True
-        )
 
         self.canvas.mpl_connect(
             "motion_notify_event",
@@ -181,55 +168,17 @@ class HeartRatePlot:
         self.axes.legend(loc="upper right")
 
 
-    def _create_overlay(self):
-
-        self.info = self.axes.text(
-            0.02,
-            0.98,
-            "",
-            transform=self.axes.transAxes,
-            ha="left",
-            va="top",
-            fontsize=9,
-            bbox=dict(
-                facecolor="white",
-                edgecolor="gray",
-                alpha=0.75
-            )
-        )
-
-    def select_kilometer(self, km):
-
-        self.selected_km = km
-
-        point = find_nearest_point(
+    def _find_point(self, km):
+        return find_nearest_point(
             self.workout,
             km
         )
 
-        self._set_current_point(point)
-
-
+    
     
 
-    
-
-
-    def _set_current_point(self, point):
-
-        # svislá čára
-        self.cursor_line.set_xdata(
-            [point.distance / 1000]
-        )
-
-        # oranžový bod
-        self.current_point.set_data(
-            [point.distance / 1000],
-            [point.heart_rate]
-        )
-
-        # informační panel
-        text = (
+    def _format_info(self, point):
+        return (
             f"Km:       {point.distance/1000:.2f}\n"
             f"TF:       {point.heart_rate} bpm\n"
             f"Výška:    {point.altitude:.0f} m\n"
@@ -237,11 +186,9 @@ class HeartRatePlot:
             f"Čas:      {point.time.strftime('%H:%M:%S')}"
         )
 
-        self.info.set_text(text)
 
-        self.canvas.draw_idle()
-    
-
+    def _point_value(self, point):
+        return point.heart_rate
 
     def on_mouse_move(self, event):
 
