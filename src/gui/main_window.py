@@ -17,7 +17,7 @@ from utils.formatters import (
 from gui.heart_rate_plot import HeartRatePlot
 from analysis.pace import calculate_pace
 from analysis.smoothing import moving_average
-
+from gui.series_plot import SeriesPlot
 
 
 class MainWindow:
@@ -30,6 +30,10 @@ class MainWindow:
         self.root.geometry("1100x700")
 
         self.workout = None
+
+        self.current_plot = None
+
+        self.selected_km = None
 
         self._create_widgets()
 
@@ -133,10 +137,59 @@ class MainWindow:
             pady=(0, 10)
         )
 
-        self.heart_rate_plot = HeartRatePlot(
-            self.graph_frame,
-            on_point_changed=self.on_point_changed
+        selector = tk.Frame(self.graph_frame)
+        selector.pack(fill="x", padx=5, pady=5)
+
+        tk.Label(
+            selector,
+            text="Graf:"
+        ).pack(side="left")
+
+        self.graph_type = ttk.Combobox(
+            selector,
+            state="readonly",
+            width=22,
+            values=[
+            "Tepová frekvence",
+            "Tempo"
+            ]
         )
+
+        self.plot_container = tk.Frame(
+            self.graph_frame
+        )
+
+        self.plot_container.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.graph_type.current(0)
+
+        self.graph_type.pack(
+            side="left",
+            padx=5
+        )
+
+        self.graph_type.bind(
+            "<<ComboboxSelected>>",
+            self.on_graph_changed
+        )
+
+        self.heart_rate_plot = HeartRatePlot(
+            self.plot_container
+        )
+
+        self.series_plot = SeriesPlot(
+            self.plot_container,
+            title="Tempo",
+            ylabel="s/km"
+        )
+
+
+        self.series_plot.canvas.get_tk_widget().pack_forget()
+
+
 
         # ------------tabulka-----------------
 
@@ -241,18 +294,6 @@ class MainWindow:
             pace = calculate_pace(self.workout)
 
             smooth = moving_average(pace)
-                
-            print("Původní:")
-            for p in pace[:5]:
-                print(p)
-
-            print()
-
-            print("Vyhlazené:")
-            for p in smooth[:5]:
-                print(p)
-            
-            
 
             create_summary(self.workout)
 
@@ -268,6 +309,9 @@ class MainWindow:
             self.show_splits()
 
             self.heart_rate_plot.draw(self.workout)
+            self.series_plot.draw(smooth)
+
+            self.show_heart_rate_plot()
 
         except Exception as exc:
 
@@ -276,6 +320,40 @@ class MainWindow:
                 str(exc)
             )
     # ---------------------------------------------------------
+
+    def show_heart_rate_plot(self):
+
+        self.series_plot.canvas.get_tk_widget().pack_forget()
+
+        self.heart_rate_plot.canvas.get_tk_widget().pack(
+            fill="both",
+            expand=True
+        )
+
+        self.current_plot = self.heart_rate_plot
+
+        if self.selected_km is not None:
+            self.current_plot.select_kilometer(
+                self.selected_km
+            )
+   
+
+
+    def show_series_plot(self):
+
+        self.heart_rate_plot.canvas.get_tk_widget().pack_forget()
+
+        self.series_plot.canvas.get_tk_widget().pack(
+            fill="both",
+            expand=True
+        )
+
+        self.current_plot = self.series_plot
+
+        if self.selected_km is not None:
+           self.current_plot.select_kilometer(
+               self.selected_km
+            )
     
 
     def show_summary(self):
@@ -377,8 +455,22 @@ class MainWindow:
 
         km = float(values[0])
 
-        self.heart_rate_plot.select_kilometer(km)
+        self.selected_km = km
+
+        if self.current_plot is not None:
+            self.current_plot.select_kilometer(km)
 
     
     def run(self):
         self.root.mainloop()
+
+
+    def on_graph_changed(self, event):
+
+        graph = self.graph_type.get()
+
+        if graph == "Tepová frekvence":
+            self.show_heart_rate_plot()
+
+        elif graph == "Tempo":
+            self.show_series_plot()

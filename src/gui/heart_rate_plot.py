@@ -10,11 +10,7 @@ class HeartRatePlot(BasePlot):
         super().__init__(parent)
 
 
-        self.canvas.mpl_connect(
-            "motion_notify_event",
-            self.on_mouse_move
-        )
-
+        
         self.workout = None
         self.x = []
         self.y = []
@@ -27,48 +23,18 @@ class HeartRatePlot(BasePlot):
 
     def draw(self, workout):
 
-        self.workout = workout
+   
+        self._prepare_data(workout)
 
         self.axes.clear()
-
-        self.x = [
-            p.distance / 1000
-            for p in workout.points
-            if p.heart_rate is not None
-        ]       
-
-        self.y = [
-            p.heart_rate
-            for p in workout.points
-            if p.heart_rate is not None
-        ]
-
-        if self.y:
-            ymin = max(0, min(self.y) - 5)
-            ymax = max(self.y) + 5
-            self.axes.set_ylim(ymin, ymax)        
-
-        self.x = [
-            p.distance / 1000
-            for p in workout.points
-            if p.heart_rate is not None
-        ]
-
+        
         self._draw_curve()
 
         self._draw_average()
 
         self._draw_maximum()
 
-        self.current_point, = self.axes.plot(
-            [],
-            [],
-            marker="o",
-            markersize=8,
-            color="orange",
-            markeredgecolor="black",
-            linestyle=""
-        )
+        self._configure_limits()
 
         self._configure_axes()
 
@@ -83,7 +49,18 @@ class HeartRatePlot(BasePlot):
             alpha=0.6
         )
 
-        self.canvas.draw()
+        self.current_point, = self.axes.plot(
+        [],
+        [],
+        marker="o",
+        markersize=8,
+        color="orange",
+        markeredgecolor="black",
+        linestyle=""
+        )
+
+
+        self.canvas.draw_idle()
 
 
 
@@ -190,21 +167,36 @@ class HeartRatePlot(BasePlot):
     def _point_value(self, point):
         return point.heart_rate
 
-    def on_mouse_move(self, event):
+    def _prepare_data(self, workout):
 
-        if event.inaxes != self.axes:
+        self.workout = workout
+
+        self.x = [
+            p.distance / 1000
+            for p in workout.points
+            if p.heart_rate is not None
+        ]       
+
+        self.y = [
+            p.heart_rate
+            for p in workout.points
+            if p.heart_rate is not None
+        ]
+       
+
+        self.x = [
+            p.distance / 1000
+            for p in workout.points
+            if p.heart_rate is not None
+        ]
+        
+
+    def _configure_limits(self):
+
+        if not self.y:
             return
 
-        if event.xdata is None:
-            return
+        ymin = max(0, min(self.y) - 5)
+        ymax = max(self.y) + 5
 
-        point = find_nearest_point(
-            self.workout,
-            event.xdata
-        )
-
-        self._set_current_point(point)
-        
-        if self.on_point_changed is not None:
-            self.on_point_changed(point)
-        
+        self.axes.set_ylim(ymin, ymax)

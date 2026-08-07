@@ -25,8 +25,8 @@ def calculate_pace(workout: Workout):
                     distance=current.distance,
                     value=None
                 )
-        )
-        continue
+            )
+            continue
 
         speed = distance / seconds          # m/s
 

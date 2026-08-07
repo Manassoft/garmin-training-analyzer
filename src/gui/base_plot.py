@@ -22,6 +22,11 @@ class BasePlot:
 
         self._create_overlay()
 
+        self.canvas.mpl_connect(
+            "motion_notify_event",
+            self.on_mouse_move
+        )
+
     
     def _create_overlay(self):
 
@@ -38,6 +43,23 @@ class BasePlot:
                 edgecolor="gray",
                 alpha=0.75
             )
+        )
+
+        self.cursor_line = self.axes.axvline(
+            x=0,
+            linewidth=1,
+            linestyle="--",
+            alpha=0.6
+        )
+
+        self.current_point, = self.axes.plot(
+            [],
+            [],
+            marker="o",
+            markersize=8,
+            color="orange",
+            markeredgecolor="black",
+            linestyle=""
         )
 
 
@@ -72,3 +94,29 @@ class BasePlot:
         )
 
         self.canvas.draw_idle()
+
+    def draw(self, data):
+
+        self.data = data
+
+        self.axes.clear()
+
+        self._draw()
+
+        self._configure_axes()
+
+        self._create_overlay()
+
+        self.canvas.draw_idle()
+
+    def on_mouse_move(self, event):
+
+        if event.inaxes != self.axes:
+            return
+
+        if event.xdata is None:
+            return
+
+        point = self._find_point(event.xdata)
+
+        self._set_current_point(point)
