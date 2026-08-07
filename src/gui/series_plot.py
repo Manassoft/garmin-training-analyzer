@@ -121,4 +121,4 @@ class SeriesPlot(BasePlot):
         return (
             f"Km:      {point.distance/1000:.2f}\n"
             f"Tempo:   {pace}"
-        dr)
+        )
