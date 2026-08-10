@@ -13,15 +13,12 @@ class SeriesPlot(BasePlot):
 
     def draw(self, series):
 
-        self.series = series
 
         super().draw(series)
 
 
-
     def _draw_curve(self):
 
-        print(len(self.series))
 
         x = [
             p.distance / 1000
@@ -35,11 +32,11 @@ class SeriesPlot(BasePlot):
             if p.value is not None
         ]
 
-
         self.axes.plot(
             x,
             y,
-            linewidth=1.8
+            linewidth=1.8,
+            label=self.ylabel
         )
 
 
@@ -65,7 +62,6 @@ class SeriesPlot(BasePlot):
 
     def _draw_average(self):
 
-        print("_draw_average()")
 
         values = [
             p.value
@@ -78,7 +74,6 @@ class SeriesPlot(BasePlot):
 
         average = sum(values) / len(values)
 
-        print("Průměr:", average)
 
         self.axes.axhline(
             average,
