@@ -20,32 +20,11 @@ class HeartRatePlot(BasePlot):
         self.selected_km = None
 
 
-
     def draw(self, workout):
 
-   
-        self._prepare_data(workout)
+        self.workout = workout
 
-        self.axes.clear()
-        
-        self._draw_curve()
-
-        self._draw_average()
-
-        self._draw_maximum()
-
-        self._configure_limits()
-
-        self._configure_axes()
-
-        self.figure.tight_layout()
-
-        self._create_overlay()
-
-        self.canvas.draw_idle()
-
-
-
+        super().draw(workout)
 
 
     def _draw_curve(self):
@@ -58,6 +37,8 @@ class HeartRatePlot(BasePlot):
         )
 
     def _draw(self):
+
+        self._prepare_data(self.workout)
 
         self._draw_curve()
 

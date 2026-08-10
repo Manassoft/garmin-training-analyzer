@@ -11,10 +11,6 @@ class SeriesPlot(BasePlot):
         self.ylabel = ylabel
         self.on_point_changed = on_point_changed
 
-    def draw(self, series):
-
-
-        super().draw(series)
 
 
     def _draw_curve(self):
