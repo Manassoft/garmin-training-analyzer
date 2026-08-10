@@ -42,24 +42,6 @@ class HeartRatePlot(BasePlot):
 
         self._create_overlay()
 
-        self.cursor_line = self.axes.axvline(
-            x=0,
-            linewidth=1,
-            linestyle="--",
-            alpha=0.6
-        )
-
-        self.current_point, = self.axes.plot(
-        [],
-        [],
-        marker="o",
-        markersize=8,
-        color="orange",
-        markeredgecolor="black",
-        linestyle=""
-        )
-
-
         self.canvas.draw_idle()
 
 
@@ -74,6 +56,15 @@ class HeartRatePlot(BasePlot):
             linewidth=1.8,
             label="TF"
         )
+
+    def _draw(self):
+
+        self._draw_curve()
+
+        self._draw_average()
+
+        self._draw_maximum()
+
 
     def _draw_average(self):
 
@@ -175,21 +166,13 @@ class HeartRatePlot(BasePlot):
             p.distance / 1000
             for p in workout.points
             if p.heart_rate is not None
-        ]       
+        ]
 
         self.y = [
             p.heart_rate
             for p in workout.points
             if p.heart_rate is not None
         ]
-       
-
-        self.x = [
-            p.distance / 1000
-            for p in workout.points
-            if p.heart_rate is not None
-        ]
-        
 
     def _configure_limits(self):
 
