@@ -6,6 +6,8 @@ class BasePlot:
 
     def __init__(self, parent):
 
+        self.data = None
+
         self.figure = Figure(figsize=(6, 4), dpi=100)
 
         self.axes = self.figure.add_subplot(111)
@@ -115,6 +117,9 @@ class BasePlot:
             return
 
         if event.xdata is None:
+            return
+
+        if self.data is None:
             return
 
         point = self._find_point(event.xdata)

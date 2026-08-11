@@ -18,6 +18,7 @@ from gui.heart_rate_plot import HeartRatePlot
 from analysis.pace import calculate_pace
 from analysis.smoothing import moving_average
 from gui.series_plot import SeriesPlot
+from gui.altitude_plot import AltitudePlot
 
 
 class MainWindow:
@@ -151,7 +152,8 @@ class MainWindow:
             width=22,
             values=[
             "Tepová frekvence",
-            "Tempo"
+            "Tempo",
+            "Nadmořská výška"
             ]
         )
 
@@ -186,9 +188,13 @@ class MainWindow:
             ylabel="s/km"
         )
 
+        self.altitude_plot = AltitudePlot(
+            self.plot_container
+        )
+
 
         self.series_plot.canvas.get_tk_widget().pack_forget()
-
+        self.altitude_plot.canvas.get_tk_widget().pack_forget()
 
 
         # ------------tabulka-----------------
@@ -310,6 +316,7 @@ class MainWindow:
 
             self.heart_rate_plot.draw(self.workout)
             self.series_plot.draw(smooth)
+            self.altitude_plot.draw(self.workout)
 
             self.show_heart_rate_plot()
 
@@ -324,6 +331,7 @@ class MainWindow:
     def show_heart_rate_plot(self):
 
         self.series_plot.canvas.get_tk_widget().pack_forget()
+        self.altitude_plot.canvas.get_tk_widget().pack_forget()
 
         self.heart_rate_plot.canvas.get_tk_widget().pack(
             fill="both",
@@ -336,12 +344,12 @@ class MainWindow:
             self.current_plot.select_kilometer(
                 self.selected_km
             )
-   
 
 
     def show_series_plot(self):
 
         self.heart_rate_plot.canvas.get_tk_widget().pack_forget()
+        self.altitude_plot.canvas.get_tk_widget().pack_forget()
 
         self.series_plot.canvas.get_tk_widget().pack(
             fill="both",
@@ -351,8 +359,26 @@ class MainWindow:
         self.current_plot = self.series_plot
 
         if self.selected_km is not None:
-           self.current_plot.select_kilometer(
-               self.selected_km
+            self.current_plot.select_kilometer(
+                self.selected_km
+            )
+
+
+    def show_altitude_plot(self):
+
+        self.heart_rate_plot.canvas.get_tk_widget().pack_forget()
+        self.series_plot.canvas.get_tk_widget().pack_forget()
+
+        self.altitude_plot.canvas.get_tk_widget().pack(
+            fill="both",
+            expand=True
+        )
+
+        self.current_plot = self.altitude_plot
+
+        if self.selected_km is not None:
+            self.current_plot.select_kilometer(
+                self.selected_km
             )
     
 
@@ -474,3 +500,6 @@ class MainWindow:
 
         elif graph == "Tempo":
             self.show_series_plot()
+
+        elif graph == "Nadmořská výška":
+            self.show_altitude_plot()
