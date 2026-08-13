@@ -84,7 +84,53 @@ class AltitudePlot(BasePlot):
 
     def _format_info(self, point):
 
+        delta = self._altitude_delta_per_km(point)
+        slope = self._slope_per_km(point)
+
+        if delta is None:
+            delta_text = "-"
+            slope_text = "-"
+        else:
+            delta_text = f"{delta:+.0f} m"
+            slope_text = f"{slope:+.1f} %"
+
         return (
             f"Km:       {point.distance / 1000:.2f}\n"
-            f"Výška:    {point.altitude:.0f} m"
+            f"Výška:    {point.altitude:.0f} m\n"
+            f"Δ výška:  {delta_text}\n"
+            f"Sklon:    {slope_text}\n"
+            f"Čas:      {point.time.strftime('%H:%M:%S')}"
         )
+
+
+    def _altitude_delta_per_km(self, point):
+
+        current_km = point.distance / 1000
+
+        if current_km < 1:
+            return None
+
+        previous_km = current_km - 1
+
+        previous_point = find_nearest_point(
+            self.workout,
+            previous_km
+        )
+
+        if (
+            previous_point.altitude is None
+            or point.altitude is None
+        ):
+            return None
+
+        return point.altitude - previous_point.altitude
+
+
+    def _slope_per_km(self, point):
+
+        delta = self._altitude_delta_per_km(point)
+
+        if delta is None:
+            return None
+
+        return delta / 10
