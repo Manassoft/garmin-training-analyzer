@@ -1,5 +1,6 @@
 from analysis.nearest_point import find_nearest_point
 from gui.base_plot import BasePlot
+from analysis.altitude import ALTITUDE_THRESHOLD
 
 
 class AltitudePlot(BasePlot):
@@ -42,11 +43,87 @@ class AltitudePlot(BasePlot):
 
     def _draw_curve(self):
 
+        if len(self.x) < 2:
+            return
+
+        threshold = ALTITUDE_THRESHOLD
+
+        current_color = None
+        current_x = []
+        current_y = []
+
+        pending = 0.0
+
+        for i in range(1, len(self.x)):
+
+            x1 = self.x[i - 1]
+            x2 = self.x[i]
+
+            y1 = self.y[i - 1]
+            y2 = self.y[i]
+
+            diff = y2 - y1
+
+            pending += diff
+
+            if pending >= threshold:
+                color = "red"
+                pending = 0.0
+
+            elif pending <= -threshold:
+                color = "green"
+                pending = 0.0
+
+            else:
+                color = "gray"
+
+            if color != current_color:
+
+                if current_color is not None:
+                    self.axes.plot(
+                        current_x,
+                        current_y,
+                        color=current_color,
+                        linewidth=1.8
+                    )
+
+                current_color = color
+                current_x = [x1]
+                current_y = [y1]
+
+            current_x.append(x2)
+            current_y.append(y2)
+
+        if current_color is not None:
+            self.axes.plot(
+                current_x,
+                current_y,
+                color=current_color,
+                linewidth=1.8
+            )
+
         self.axes.plot(
-            self.x,
-            self.y,
+            [],
+            [],
+            color="red",
             linewidth=1.8,
-            label="Výška"
+            label="Stoupání"
+        )
+
+        self.axes.plot(
+            [],
+            [],
+            color="green",
+            linewidth=1.8,
+            label="Klesání"
+        )
+
+        self.axes.plot(
+            [],
+            [],
+            color="gray",
+            linewidth=1.8,
+            label="Rovinka"
         )
 
     def _configure_axes(self):

@@ -1,5 +1,6 @@
 from model.summary import Summary
 from model.workout import Workout
+from analysis.altitude import ALTITUDE_THRESHOLD
 
 
 def create_summary(workout: Workout) -> Summary:
@@ -92,22 +93,39 @@ def create_summary(workout: Workout) -> Summary:
         summary.min_altitude = min(altitudes)
         summary.max_altitude = max(altitudes)
 
-        ascent = 0.0
-        descent = 0.0
+        diffs = [
+        altitudes[i] - altitudes[i - 1]
+        for i in range(1, len(altitudes))
+        ]
 
-        previous = altitudes[0]
+        
+            
 
-        for altitude in altitudes[1:]:
+    ascent = 0.0
+    descent = 0.0
 
-            diff = altitude - previous
+    threshold = ALTITUDE_THRESHOLD
 
-            if diff > 0:
-                ascent += diff
-            else:
-                descent += abs(diff)
+    previous = altitudes[0]
+    pending = 0.0
 
-            previous = altitude
+    for altitude in altitudes[1:]:
 
+        diff = altitude - previous
+
+        pending += diff
+
+        if pending >= threshold:
+            ascent += threshold
+            pending -= threshold
+
+        elif pending <= -threshold:
+            descent += threshold
+            pending += threshold
+
+        previous = altitude
+
+     
         summary.ascent = round(ascent, 1)
         summary.descent = round(descent, 1)
 
