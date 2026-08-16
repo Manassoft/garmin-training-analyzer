@@ -6,6 +6,7 @@ from tkinter import messagebox
 from parser.tcx_parser import TcxParser
 from analysis.workout_summary import create_summary
 from analysis.splits import calculate_splits
+from analysis.aerobic_drift import calculate_aerobic_drift
 from pathlib import Path
 from utils.formatters import (
     format_duration,
@@ -19,6 +20,13 @@ from analysis.pace import calculate_pace
 from analysis.smoothing import moving_average
 from gui.series_plot import SeriesPlot
 from gui.altitude_plot import AltitudePlot
+from analysis.thresholds import create_thresholds
+from analysis.heart_rate_zones import calculate_heart_rate_zones
+from analysis.training_phases import (
+    detect_training_phases,
+    print_phase_diagnostics,
+    segment_phase,
+)
 
 
 class MainWindow:
@@ -100,8 +108,8 @@ class MainWindow:
 
         self.summary_text = tk.Text(
             self.summary_frame,
-            width=35,
-            height=30,
+            width=43,
+            height=20,
             font=("Courier New", 10),
             state="disabled"
         )
@@ -109,6 +117,35 @@ class MainWindow:
         self.summary_text.pack(
             fill="both",
             expand=True,
+            padx=5,
+            pady=5
+        )
+
+        # -----------------------------------
+        # Tepové zóny
+        # -----------------------------------
+
+        self.zones_frame = tk.LabelFrame(
+            self.summary_frame,
+            text="Tepové zóny"
+        )
+
+        self.zones_frame.pack(
+            fill="x",
+            padx=5,
+            pady=(5, 5)
+        )
+
+        self.zones_text = tk.Text(
+            self.zones_frame,
+            width=43,
+            height=7,
+            font=("Courier New", 9),
+            state="disabled"
+        )
+
+        self.zones_text.pack(
+            fill="x",
             padx=5,
             pady=5
         )
@@ -297,6 +334,75 @@ class MainWindow:
 
             self.workout = parser.parse(filename)
 
+            speed_points = [
+                p for p in self.workout.points
+                if p.speed is not None
+                and p.speed > 0
+            ]
+
+            print(
+                "SPEED POINTS:",
+                len(speed_points),
+                "/",
+                len(self.workout.points)
+            )
+
+            if speed_points:
+                print(
+                    "FIRST SPEED:",
+                    speed_points[0].speed,
+                    "m/s"
+                )
+
+                print(
+                    "LAST SPEED:",
+                    speed_points[-1].speed,
+                    "m/s"
+                )
+
+            detect_training_phases(self.workout)
+
+            print_phase_diagnostics(self.workout)
+
+            for phase in self.workout.phases:
+
+                start = self.workout.points[
+                    phase.start_index
+                ]
+
+                end = self.workout.points[
+                    phase.end_index
+                ]
+
+                duration = (
+                    end.time - start.time
+                ).total_seconds()
+
+                print(
+                    phase.name,
+                    f"{start.time.strftime('%H:%M:%S')}",
+                    "→",
+                    f"{end.time.strftime('%H:%M:%S')}",
+                    f"({duration / 60:.1f} min)"
+                )
+
+            create_thresholds(
+                self.workout,
+                lt1_hr=154,
+                lt2_hr=166,
+                method="DFA-a1"
+            )
+
+            hr_points = [
+                p for p in self.workout.points
+                if p.heart_rate is not None
+            ]
+
+
+            zones = calculate_heart_rate_zones(self.workout)
+
+            self.workout.heart_rate_zones = zones
+
             pace = calculate_pace(self.workout)
 
             smooth = moving_average(pace)
@@ -305,12 +411,63 @@ class MainWindow:
 
             calculate_splits(self.workout)
 
+            detect_training_phases(self.workout)
+
+            main_phase = next(
+                (
+                    phase
+                    for phase in self.workout.phases
+                    if phase.name == "Hlavní část"
+                ),
+                None
+            )
+
+            if main_phase is not None:
+
+                segments = segment_phase(
+                    self.workout,
+                main_phase
+                )
+
+                print()
+                print("MAIN PHASE SEGMENTS")
+                print(
+                    "Time        HR avg   Speed       Pace"
+                )
+
+                for segment in segments:
+
+                    pace = (
+                        1000 / segment["speed"]
+                        if segment["speed"] > 0
+                        else 0
+                    )
+
+                    print(
+                        f"{segment['start'].strftime('%H:%M')}  "
+                        f"{segment['hr']:7.1f}  "
+                        f"{segment['speed']:6.2f} m/s  "
+                        f"{pace:7.1f} s/km"
+                    )
+
+            self.workout.drift = calculate_aerobic_drift(
+                self.workout,
+                main_phase
+            )
+
+            print(
+                "AEROBIC DRIFT:",
+                self.workout.drift
+            )
+
 
             self.filename_label.config(
                 text=Path(filename).name
             )
 
             self.show_summary()
+
+            self.show_heart_rate_zones()
 
             self.show_splits()
 
@@ -422,6 +579,42 @@ class MainWindow:
     
 
     # ---------------------------------------------------------
+
+    def show_heart_rate_zones(self):
+
+        self.zones_text.config(state="normal")
+        self.zones_text.delete("1.0", tk.END)
+
+        for zone in self.workout.heart_rate_zones:
+
+            duration = format_duration(zone.duration)
+
+            duration_percent = zone.duration_percent(
+                self.workout.summary.duration
+            )
+
+            distance_km = zone.distance_km
+
+            if zone.number == 5:
+                hr_range = f">= {zone.min_hr}"
+            else:
+                hr_range = f"{zone.min_hr}-{zone.max_hr}"
+
+            text = (
+                f"{zone.name}  "
+                f"{hr_range:>9}  "
+                f"{duration:>8}  "
+                f"{duration_percent:>5.1f} %  "
+                f"{distance_km:>5.2f} km\n"
+            )
+
+            self.zones_text.insert(
+                tk.END,
+                text
+            )
+
+        self.zones_text.config(state="disabled")
+
 
     def show_splits(self):
 

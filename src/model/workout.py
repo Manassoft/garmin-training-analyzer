@@ -1,12 +1,14 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import List, Optional, TYPE_CHECKING
-
 from model.trackpoint import TrackPoint
+from model.training_phase import TrainingPhase
 
 if TYPE_CHECKING:
     from model.summary import Summary
     from model.split import Split
+    from model.thresholds import Thresholds
+    from model.heart_rate_zones import HeartRateZone
 
 
 @dataclass(slots=True)
@@ -26,6 +28,19 @@ class Workout:
 
     # budoucí rozšíření
     intervals: list = field(default_factory=list)
+
+    # fáze tréninku
+    phases: List[TrainingPhase] = field(
+        default_factory=list
+    )
+
+    # tréninkové prahy
+    thresholds: Optional["Thresholds"] = None
+
+    # tepové zóny
+    heart_rate_zones: List["HeartRateZone"] = field(
+        default_factory=list
+    )
 
     # aeróbní drift (%)
     drift: Optional[float] = None
@@ -83,6 +98,9 @@ class Workout:
         self.summary = None
         self.splits.clear()
         self.intervals.clear()
+        self.phases.clear()
+        self.thresholds = None
+        self.heart_rate_zones.clear()
         self.drift = None
 
     def __len__(self) -> int:

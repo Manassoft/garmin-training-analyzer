@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import Optional
 import xml.etree.ElementTree as ET
 
 from model.trackpoint import TrackPoint
@@ -12,7 +12,8 @@ class TcxParser:
     """
 
     NS = {
-        "tcx": "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
+        "tcx": "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2",
+        "tpx": "http://www.garmin.com/xmlschemas/ActivityExtension/v2",
     }
 
     def parse(self, filename: str) -> Workout:
@@ -22,7 +23,10 @@ class TcxParser:
 
         workout = Workout()
 
-        for tp in root.findall(".//tcx:Trackpoint", self.NS):
+        for tp in root.findall(
+            ".//tcx:Trackpoint",
+            self.NS
+        ):
 
             point = self._parse_trackpoint(tp)
 
@@ -33,9 +37,15 @@ class TcxParser:
 
     # ---------------------------------------------------------
 
-    def _parse_trackpoint(self, tp) -> Optional[TrackPoint]:
+    def _parse_trackpoint(
+        self,
+        tp
+    ) -> Optional[TrackPoint]:
 
-        time_node = tp.find("tcx:Time", self.NS)
+        time_node = tp.find(
+            "tcx:Time",
+            self.NS
+        )
 
         if time_node is None:
             return None
@@ -44,27 +54,84 @@ class TcxParser:
             time_node.text.replace("Z", "+00:00")
         )
 
+        # -----------------------------------------------------
+        # GPS
+        # -----------------------------------------------------
+
         latitude = None
         longitude = None
 
-        position = tp.find("tcx:Position", self.NS)
+        position = tp.find(
+            "tcx:Position",
+            self.NS
+        )
 
         if position is not None:
-            latitude = self._float(position, "tcx:LatitudeDegrees")
-            longitude = self._float(position, "tcx:LongitudeDegrees")
 
-        altitude = self._float(tp, "tcx:AltitudeMeters")
+            latitude = self._float(
+                position,
+                "tcx:LatitudeDegrees"
+            )
 
-        distance = self._float(tp, "tcx:DistanceMeters")
+            longitude = self._float(
+                position,
+                "tcx:LongitudeDegrees"
+            )
+
+        # -----------------------------------------------------
+        # výška
+        # -----------------------------------------------------
+
+        altitude = self._float(
+            tp,
+            "tcx:AltitudeMeters"
+        )
+
+        # -----------------------------------------------------
+        # vzdálenost
+        # -----------------------------------------------------
+
+        distance = self._float(
+            tp,
+            "tcx:DistanceMeters"
+        )
+
         if distance is None:
             distance = 0.0
+
+        # -----------------------------------------------------
+        # tep
+        # -----------------------------------------------------
 
         heart_rate = self._int(
             tp,
             "tcx:HeartRateBpm/tcx:Value"
         )
 
-        cadence = self._int(tp, "tcx:Cadence")
+        # -----------------------------------------------------
+        # kadence
+        # -----------------------------------------------------
+
+        cadence = self._int(
+            tp,
+            "tcx:Cadence"
+        )
+
+        # -----------------------------------------------------
+        # rychlost
+        # Garmin Activity Extensions
+        # -----------------------------------------------------
+
+        speed = self._float(
+            tp,
+            "tcx:Extensions/"
+            "tpx:TPX/"
+            "tpx:Speed"
+        )
+
+        # -----------------------------------------------------
+        # TrackPoint
+        # -----------------------------------------------------
 
         return TrackPoint(
             time=time,
@@ -74,32 +141,49 @@ class TcxParser:
             distance=distance,
             heart_rate=heart_rate,
             cadence=cadence,
+            speed=speed,
         )
 
     # ---------------------------------------------------------
 
-    def _float(self, node, path) -> Optional[float]:
+    def _float(
+        self,
+        node,
+        path
+    ) -> Optional[float]:
 
-        child = node.find(path, self.NS)
+        child = node.find(
+            path,
+            self.NS
+        )
 
         if child is None:
             return None
 
         try:
             return float(child.text)
+
         except (TypeError, ValueError):
             return None
 
     # ---------------------------------------------------------
 
-    def _int(self, node, path) -> Optional[int]:
+    def _int(
+        self,
+        node,
+        path
+    ) -> Optional[int]:
 
-        child = node.find(path, self.NS)
+        child = node.find(
+            path,
+            self.NS
+        )
 
         if child is None:
             return None
 
         try:
             return int(child.text)
+
         except (TypeError, ValueError):
             return None
