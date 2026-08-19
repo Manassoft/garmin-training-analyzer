@@ -42,8 +42,21 @@ class Workout:
         default_factory=list
     )
 
-    # aeróbní drift (%)
+    # ---------------------------------------------------------
+    # aerobní drift
+    # ---------------------------------------------------------
+
+    # původní drift bez korekce terénu (%)
     drift: Optional[float] = None
+
+    # aerobní drift po korekci terénu (%)
+    drift_terrain_corrected: Optional[float] = None
+
+    # R² regrese terén + čas
+    drift_terrain_r2: Optional[float] = None
+
+    drift_terrain_time_coefficient: Optional[float] = None
+    drift_terrain_grade_coefficient: Optional[float] = None
 
     @property
     def start_time(self) -> Optional[datetime]:
@@ -102,6 +115,11 @@ class Workout:
         self.thresholds = None
         self.heart_rate_zones.clear()
         self.drift = None
+        self.drift_terrain_corrected = None
+        self.drift_terrain_r2 = None
+        self.drift_terrain_time_coefficient = None
+        self.drift_terrain_grade_coefficient = None
+        self.drift_reliability = None
 
     def __len__(self) -> int:
         return len(self.points)

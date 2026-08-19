@@ -411,8 +411,6 @@ class MainWindow:
 
             calculate_splits(self.workout)
 
-            detect_training_phases(self.workout)
-
             main_phase = next(
                 (
                     phase
@@ -458,6 +456,16 @@ class MainWindow:
             print(
                 "AEROBIC DRIFT:",
                 self.workout.drift
+            )
+
+            print(
+                "AEROBIC DRIFT TERRAIN CORRECTED:",
+                self.workout.drift_terrain_corrected
+            )
+
+            print(
+                "AEROBIC DRIFT TERRAIN R²:",
+                self.workout.drift_terrain_r2
             )
 
 
@@ -568,8 +576,10 @@ class MainWindow:
             f"TF průměr  : {avg_hr}\n"
             f"TF max     : {max_hr}\n\n"
             f"Kadence    : {avg_cad}\n\n"
+            f"Aerobní drift : {self.workout.drift:+.2f} %\n"
+            f"Drift po korekci terénu : "
+            f"{self.workout.drift_terrain_corrected:+.2f} %\n\n"
             f"Stoupání   : {summary.ascent:.0f} m\n"
-            f"Klesání    : {summary.descent:.0f} m\n\n"
             f"Min výška  : {min_alt} m\n"
             f"Max výška  : {max_alt} m"
         )

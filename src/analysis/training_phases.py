@@ -158,8 +158,12 @@ def _detect_warmup_end(workout: Workout) -> int:
     """
     Najde přechod z rozklusu do hlavní části.
 
-    Hledáme výrazné zvýšení rychlosti po období
-    relativně stabilního TF.
+    Hledáme první okamžik, kdy:
+    - TF dosáhne vyšší stabilní úrovně,
+    - rychlost se již výrazně nemění,
+    - tato situace přetrvá několik po sobě jdoucích oken.
+
+    Používáme pouze diagnostická 2minutová okna.
     """
 
     points = workout.points
@@ -199,26 +203,57 @@ def _detect_warmup_end(workout: Workout) -> int:
 
         current_start = current_end
 
+    if len(windows) < 5:
+        return 0
+
+    # ---------------------------------------------------------
+    # Hledáme stabilní náběh do hlavní části.
+    #
+    # TF musí být alespoň 148 bpm.
+    # Rychlost se mezi sousedními okny nesmí měnit
+    # o více než 0.30 m/s.
+    #
+    # Požadujeme 3 po sobě jdoucí stabilní okna.
+    # ---------------------------------------------------------
+
+    min_hr = 148.0
+    max_speed_change = 0.30
+    required_windows = 3
+
     for i in range(1, len(windows)):
 
-        previous = windows[i - 1][1]
-        current = windows[i][1]
+        stable = True
 
-        hr_change = (
-            current["hr"]
-            - previous["hr"]
-        )
-
-        speed_change = (
-            current["speed"]
-            - previous["speed"]
-        )
-
-        # výrazné zrychlení
-        if (
-            speed_change > 0.5
-            and hr_change > 5
+        for j in range(
+            i,
+            min(
+                i + required_windows,
+                len(windows)
+            )
         ):
+
+            current = windows[j][1]
+            previous = windows[j - 1][1]
+
+            hr_ok = (
+                current["hr"] >= min_hr
+            )
+
+            speed_change = abs(
+                current["speed"]
+                - previous["speed"]
+            )
+
+            speed_ok = (
+                speed_change <= max_speed_change
+            )
+
+            if not hr_ok or not speed_ok:
+                stable = False
+                break
+
+        if stable:
+
             boundary_time = windows[i][0]
 
             for index, point in enumerate(points):
@@ -275,6 +310,7 @@ def _detect_cooldown_start(workout: Workout) -> int:
 
     low_hr = 145
     high_hr = 150
+    min_hr_drop = 7
 
     # ---------------------------------------------------------
     # Hledáme kandidáty od konce směrem zpět.
@@ -295,7 +331,7 @@ def _detect_cooldown_start(workout: Workout) -> int:
         if (
             previous["hr"] >= high_hr
             and current["hr"] < low_hr
-            and hr_drop >= 10
+            and hr_drop >= min_hr_drop
         ):
 
             # -------------------------------------------------
